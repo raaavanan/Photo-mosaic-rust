@@ -38,6 +38,29 @@
     aside input {
       margin-left: 20px;
     }
+    aside .tile-size-control {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-top: 20px;
+    }
+    aside .tile-size-control input {
+      width: 100%;
+      margin-left: 0;
+    }
+    aside .tile-size-control output {
+      font-size: 14px;
+    }
+    aside .save-mosaic {
+      margin-top: 20px;
+      padding: 8px 16px;
+      cursor: pointer;
+    }
+    aside .save-mosaic:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
     section {
       width: 75%;
       height: auto;
@@ -84,7 +107,7 @@
       margin: 10px;
       color: #333;
     }
-    
+
   </style>
 </head>
 
@@ -95,26 +118,26 @@
   <aside>
     <div id="file-input">
       <label for="upload-image">Choose an Image</label>
-      <input id="upload-image" type="file" name="image">
+      <input id="upload-image" type="file" name="image" accept="image/*">
     </div>
+    <div class="tile-size-control">
+      <label for="tile-size">Mosaic size</label>
+      <input id="tile-size" type="range" min="1" max="20" step="1" value="10">
+      <output id="tile-size-value" for="tile-size">10 × 10 px</output>
+    </div>
+    <button id="save-mosaic" class="save-mosaic" type="button" disabled>Save image</button>
     <article id="color-pallete" class="color-pallete">
       <div class="overlay"></div>
       <div class="pallete">
         <button id="dominant-color" class="dominant"></button>
-        <div class="full-pallete">
-          <button class="palette-colors" id="color1"></button>
-          <button class="palette-colors" id="color2"></button>
-          <button class="palette-colors" id="color3"></button>
-          <button class="palette-colors" id="color4"></button>
-          <button class="palette-colors" id="color5"></button>
-        </div>
+        <div class="full-pallete" id="palette-colors"></div>
     </div>
   </article>
   </aside>
   <section class="image-frame">
     <canvas id="main-frame" width="350px" height="400px"></canvas>
   </section>
-  <script src="./bootstrap.js"></script>
+  <script type="module" src="./index.js"></script>
 </body>
 
 </html>

@@ -1,131 +1,158 @@
-import { get_color_palette, mosaify } from 'photo-mosaic'
+import init, { get_color_palette, mosaify } from './pkg/photo_mosaic.js';
 
-/** Initiating a canvas element at global scope */
+const MAX_PALETTE_COLORS = 5;
+
 const canvas = document.getElementById('main-frame');
-const ctx = canvas.getContext('2d');
+const context = canvas.getContext('2d');
+const fileInput = document.getElementById('upload-image');
+const tileSizeInput = document.getElementById('tile-size');
+const tileSizeValue = document.getElementById('tile-size-value');
+const saveButton = document.getElementById('save-mosaic');
+const image = new Image();
 
-// image to recieve the image uploaded by user
-const img = new Image();
-const fileInput = document.getElementById("file-input");
-const TILE_WIDTH = 60;
-const TILE_HEIGHT = 60;
+let sourceImageData;
+let sourceFileName = 'photo-mosaic';
+let renderFrame;
 
-// listen to file upload
-fileInput.onchange = imageUpload;
+image.onload = () => {
+    try {
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        context.drawImage(image, 0, 0);
 
-//handling image selected by the user
-function imageUpload() {
-    const file = document.getElementById('upload-image').files[0];
-    //using file reader to load the image.
+        sourceImageData = context.getImageData(0, 0, canvas.width, canvas.height);
+        const { data, width, height } = sourceImageData;
+        const palette = get_color_palette(data, width, height, MAX_PALETTE_COLORS);
+
+        showColorPalette(palette);
+        renderMosaic();
+    } catch (error) {
+        console.error('Could not process the selected image:', error);
+    }
+};
+
+function imageUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
     const reader = new FileReader();
-    if (file) {
-        reader.readAsDataURL(file);
+    reader.onload = () => {
+        sourceFileName = file.name;
+        image.src = reader.result;
+    };
+    reader.onerror = () => console.error('Could not read the selected image:', reader.error);
+    reader.readAsDataURL(file);
+}
+
+function updateTileSize() {
+    const size = Number(tileSizeInput.value);
+    tileSizeValue.value = `${size} × ${size} px`;
+
+    if (renderFrame) cancelAnimationFrame(renderFrame);
+    renderFrame = requestAnimationFrame(() => {
+        renderFrame = undefined;
+        renderMosaic();
+    });
+}
+
+function renderMosaic() {
+    if (!sourceImageData) return;
+
+    try {
+        const { data, width, height } = sourceImageData;
+        const size = Number(tileSizeInput.value);
+        const cells = mosaify(data, width, height, size, size);
+        drawMosaic(cells);
+        saveButton.disabled = false;
+    } catch (error) {
+        console.error('Could not generate the photo mosaic:', error);
     }
-    // display the image once the image is ready
-    reader.onload = function (evt) {
-        if (evt.target.readyState == FileReader.DONE) {
-            img.src = evt.target.result;
-            document.body.appendChild(img);
-            img.style.display = 'none';
-        }
+}
+
+function saveMosaic() {
+    if (!sourceImageData) return;
+    saveButton.disabled = true;
+
+    try {
+        canvas.toBlob((blob) => {
+            if (!blob) {
+                saveButton.disabled = false;
+                console.error('Could not encode the photo mosaic as a PNG image.');
+                return;
+            }
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = getMosaicFilename();
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            saveButton.disabled = false;
+        }, 'image/png');
+    } catch (error) {
+        saveButton.disabled = false;
+        console.error('Could not save the photo mosaic:', error);
     }
 }
 
-// On image ready load it in canvas
-img.onload = () => {
-    canvas.width = img.width;
-    canvas.height = img.height;
-    ctx.drawImage(img,0,0);
-    let dataUri = canvas.toDataURL();
-    dataUri = dataUri.replace('data:image/png;base64,', '');
-
-    console.time("generating tiles");
-    const tiles = generateTiles();
-    console.timeEnd("generating tiles");
-
-   const palette = get_color_palette(dataUri);
-   showColorPalette(palette);
-    
-    const colors = mosaify(tiles);
-    drawMosaic(colors);
-    
-    
+function getMosaicFilename() {
+    const size = Number(tileSizeInput.value);
+    const baseName = sourceFileName.replace(/\.[^./\\]+$/, '') || 'photo-mosaic';
+    return `${baseName}-mosaic-${size}px.png`;
 }
 
-function drawMosaic(colors) {
-    // ctx.clearRect(0, 0, canvas.width, canvas.height);
-    colors.forEach(data => {
-        const {color, x, y} = data
-        ctx.fillStyle = `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
-        ctx.beginPath();
-        //ctx.arc(x, y, TILE_WIDTH/2, 0, 2 * Math.PI);
-        //ctx.fill();
-        ctx.fillRect(x,y,TILE_WIDTH, TILE_HEIGHT);
-    })
-    
+function drawMosaic(cells) {
+    context.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (const { color, x, y, width, height } of cells) {
+        context.fillStyle = `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
+        context.beginPath();
+        context.ellipse(
+            x + width / 2,
+            y + height / 2,
+            width / 2,
+            height / 2,
+            0,
+            0,
+            Math.PI * 2,
+        );
+        context.fill();
+    }
 }
 
-/**
- * show color palette
- */
-const showColorPalette = (colors) => {
-    const {color1, color2, color3, color4, color5} = colors;
-    document.getElementById('dominant-color').style.backgroundColor = `rgb(${color1[0]}, ${color1[1]}, ${color1[2]})`;
-    document.getElementById('color1').style.backgroundColor = `rgb(${color1[0]}, ${color1[1]}, ${color1[2]})`;
-    document.getElementById('color2').style.backgroundColor = `rgb(${color2[0]}, ${color2[1]}, ${color2[2]})`;
-    document.getElementById('color3').style.backgroundColor = `rgb(${color3[0]}, ${color3[1]}, ${color3[2]})`;
-    document.getElementById('color3').style.backgroundColor = `rgb(${color3[0]}, ${color3[1]}, ${color3[2]})`;
-    document.getElementById('color4').style.backgroundColor = `rgb(${color4[0]}, ${color4[1]}, ${color4[2]})`;
-    document.getElementById('color5').style.backgroundColor = `rgb(${color5[0]}, ${color5[1]}, ${color5[2]})`;
+function showColorPalette(colors) {
+    if (colors.length === 0) return;
+
+    const toCssColor = ([r, g, b]) => `rgb(${r}, ${g}, ${b})`;
+    document.getElementById('dominant-color').style.backgroundColor = toCssColor(colors[0]);
+
+    const container = document.getElementById('palette-colors');
+    container.replaceChildren();
+
+    for (const color of colors) {
+        const swatch = document.createElement('button');
+        swatch.type = 'button';
+        swatch.className = 'palette-colors';
+        swatch.style.backgroundColor = toCssColor(color);
+        swatch.title = toCssColor(color);
+        container.appendChild(swatch);
+    }
+
     document.getElementById('color-pallete').style.display = 'flex';
 }
 
-/**
- * generate tiles of image data with x, y co-ordinates
- */
-function generateTiles() {
-    const cols = img.width / TILE_WIDTH;
-    const rows = img.height / TILE_HEIGHT;
-    console.log("log: -------------------------------")
-    console.log("log: generateTiles -> cols", Math.floor(cols))
-    console.log("log: -------------------------------")
-    console.log("log: -------------------------------")
-    console.log("log: generateTiles -> rows", Math.floor(rows))
-    console.log("log: -------------------------------")
-    
-    const imageTiles = [];
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('2d');
-    document.body.appendChild(canvas);
-    for (let y = 0; y < rows; ++y) {
-        for (let x = 0; x < cols; ++x) {
-            
-            canvas.width = TILE_WIDTH;
-            canvas.height = TILE_HEIGHT;
-            
-
-            context.drawImage(
-                img,
-                x * TILE_WIDTH,
-                y * TILE_HEIGHT,
-                TILE_WIDTH,
-                TILE_HEIGHT,
-                0,
-                0,
-                canvas.width,
-                canvas.height
-            );
-            
-            let dataUri = canvas.toDataURL();
-            dataUri = dataUri.replace('data:image/png;base64,', '');
-    
-            imageTiles.push({
-                "pixels": dataUri,// raw pixels
-                "x": x * TILE_WIDTH,
-                "y": y * TILE_HEIGHT
-            });
-            //context.clearRect(0, 0, TILE_WIDTH, TILE_HEIGHT);
-        } //end of colums for loop
-    } //end of row for loop
-    return imageTiles;
+async function main() {
+    fileInput.disabled = true;
+    tileSizeInput.disabled = true;
+    saveButton.disabled = true;
+    await init();
+    fileInput.disabled = false;
+    tileSizeInput.disabled = false;
+    fileInput.addEventListener('change', imageUpload);
+    tileSizeInput.addEventListener('input', updateTileSize);
+    saveButton.addEventListener('click', saveMosaic);
 }
+
+main().catch((error) => console.error('Could not initialize WebAssembly:', error));

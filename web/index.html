@@ -1,142 +1,113 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 
 <head>
   <meta charset="utf-8">
-  <title>Photo Mosaic App</title>
-  <style>
-    * {
-      margin: 0px;
-      padding: 0px;
-      box-sizing: border-box;
-    }
-
-    body {
-      width: 100%;
-      height: 100%;
-    }
-
-    header {
-      width: 100%;
-      height: 100px;
-      border: 5px solid #999999;
-      text-align: center;
-      line-height: 100px;
-      margin-bottom: 20px;
-    }
-    aside {
-      width: 20%;
-      height: auto;
-      text-align: center;
-      border: 5px solid #999999;
-      padding: 20px;
-      float:left;
-    }
-    aside label {
-      margin: 10px;
-    }
-    aside input {
-      margin-left: 20px;
-    }
-    aside .tile-size-control {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      margin-top: 20px;
-    }
-    aside .tile-size-control input {
-      width: 100%;
-      margin-left: 0;
-    }
-    aside .tile-size-control output {
-      font-size: 14px;
-    }
-    aside .save-mosaic {
-      margin-top: 20px;
-      padding: 8px 16px;
-      cursor: pointer;
-    }
-    aside .save-mosaic:disabled {
-      cursor: not-allowed;
-      opacity: 0.5;
-    }
-    section {
-      width: 75%;
-      height: auto;
-      border: 5px solid #999999;
-      float:left;
-      margin-left: 20px;
-    }
-    section canvas {
-      max-width: 100%;
-    }
-    aside .color-pallete {
-      width: 100%;
-      height: 100%;
-      display: none;
-      justify-content: left;
-      align-items: center;
-    }
-    aside .color-pallete .overlay {
-      background: rgba(0,0,0,0.8);
-      width:100%;
-      height: 100%;
-      display: flex;
-      z-index: 1;
-    }
-    aside .pallete {
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-    }
-    aside .pallete .dominant {
-      width: 150px;
-      height: 50px;
-      background-color: #000000;
-      margin: 10px;
-      color: #333;
-      font-weight: bold;
-    }
-    aside .pallete .palette-colors {
-      width: 120px;
-      height: 40px;
-      background-color: #000000;
-      margin: 10px;
-      color: #333;
-    }
-
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Turn any photo into a circle-tile photo mosaic, right in your browser.">
+  <meta name="theme-color" content="#080b11">
+  <title>Photo Mosaic</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./style.css">
 </head>
 
 <body>
-  <header>
-    <h1>Generate color palette</h1>
-  </header>
-  <aside>
-    <div id="file-input">
-      <label for="upload-image">Choose an Image</label>
-      <input id="upload-image" type="file" name="image" accept="image/*">
-    </div>
-    <div class="tile-size-control">
-      <label for="tile-size">Mosaic size</label>
-      <input id="tile-size" type="range" min="1" max="20" step="1" value="10">
-      <output id="tile-size-value" for="tile-size">10 × 10 px</output>
-    </div>
-    <button id="save-mosaic" class="save-mosaic" type="button" disabled>Save image</button>
-    <article id="color-pallete" class="color-pallete">
-      <div class="overlay"></div>
-      <div class="pallete">
-        <button id="dominant-color" class="dominant"></button>
-        <div class="full-pallete" id="palette-colors"></div>
-    </div>
-  </article>
-  </aside>
-  <section class="image-frame">
-    <canvas id="main-frame" width="350px" height="400px"></canvas>
-  </section>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" focusable="false">
+            <circle cx="10" cy="10" r="5" fill="#7c9cff" />
+            <circle cx="22" cy="10" r="5" fill="#c38bff" />
+            <circle cx="10" cy="22" r="5" fill="#5eead4" />
+            <circle cx="22" cy="22" r="5" fill="#fbbf72" />
+          </svg>
+        </span>
+        <div>
+          <h1>Photo Mosaic</h1>
+          <p class="tagline">Turn any photo into a mosaic of circles, right in your browser.</p>
+        </div>
+      </div>
+      <span class="privacy-pill">Processed locally</span>
+    </header>
+
+    <main class="workspace">
+      <aside class="control-panel" aria-label="Mosaic controls">
+        <section class="panel-section">
+          <h2 class="section-title">Source image</h2>
+          <label class="dropzone" id="dropzone" for="upload-image">
+            <span class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4" />
+                <path d="m7 9 5-5 5 5" />
+                <path d="M4 16.5v1.75A1.75 1.75 0 0 0 5.75 20h12.5A1.75 1.75 0 0 0 20 18.25V16.5" />
+              </svg>
+            </span>
+            <span class="dropzone-title">Choose an image</span>
+            <span class="dropzone-hint">or drag &amp; drop it here</span>
+            <span class="dropzone-formats">PNG · JPG · WebP · GIF</span>
+            <input id="upload-image" type="file" name="image" accept="image/*" aria-label="Choose an image">
+          </label>
+          <p id="image-name" class="file-meta" hidden></p>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-heading">
+            <label for="tile-size" class="section-title">Mosaic size</label>
+            <output id="tile-size-value" for="tile-size">10 × 10 px</output>
+          </div>
+          <input id="tile-size" type="range" min="1" max="20" step="1" value="10">
+          <div class="range-labels" aria-hidden="true">
+            <span>Fine detail</span>
+            <span>Chunky</span>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <h2 class="section-title">Color palette</h2>
+          <article id="color-pallete" class="color-pallete" hidden aria-label="Extracted color palette">
+            <button id="dominant-color" class="dominant" type="button" data-label="Dominant"></button>
+            <div class="full-pallete" id="palette-colors"></div>
+          </article>
+          <p id="palette-placeholder" class="placeholder-text">Upload an image to see its dominant colors.</p>
+        </section>
+
+        <button id="save-mosaic" class="save-mosaic" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M4 19h16" />
+          </svg>
+          <span>Save image</span>
+        </button>
+        <p id="status" class="status-message" role="status" aria-live="polite"></p>
+      </aside>
+
+      <section class="preview-panel" aria-label="Mosaic preview">
+        <div class="preview-header">
+          <h2 class="section-title">Preview</h2>
+          <span id="image-meta" class="meta-chip" hidden></span>
+        </div>
+        <div class="canvas-stage" id="canvas-stage">
+          <div id="empty-state" class="canvas-empty">
+            <span class="canvas-empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32" focusable="false">
+                <circle cx="10" cy="10" r="5" fill="#7c9cff" />
+                <circle cx="22" cy="10" r="5" fill="#c38bff" />
+                <circle cx="10" cy="22" r="5" fill="#5eead4" />
+                <circle cx="22" cy="22" r="5" fill="#fbbf72" />
+              </svg>
+            </span>
+            <p>Your mosaic will appear here</p>
+            <span>Choose a photo to get started.</span>
+          </div>
+          <canvas id="main-frame" width="350" height="400" hidden aria-label="Mosaic preview"></canvas>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">Built with Rust + WebAssembly · Images stay on your device</footer>
+  </div>
   <script type="module" src="./index.js"></script>
 </body>
 

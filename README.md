@@ -6,6 +6,9 @@ Tiles are drawn as circles. A single **Mosaic size** slider controls both tile w
 requiring another image upload. A **Save image** button downloads the current full-resolution mosaic as
 a PNG named after the uploaded image and tile size.
 
+See [improvements.md](improvements.md) for a summary of the performance rewrite relative to
+`origin/master`.
+
 ## Prerequisites
 
 - Rust 1.100.1 through `rustup` (pinned in `rust-toolchain.toml`).
@@ -60,6 +63,28 @@ npm run build --prefix web
 ```
 
 The static site is written to `web/dist/`. Use `npm run preview --prefix web` to preview that build.
+
+## Deploy to Cloudflare Pages
+
+The static site deploys to a Cloudflare Pages project named `photo-mosaic-rust` using the
+configuration in `web/wrangler.toml` (`web/dist/` is the build output directory).
+
+Authenticate once with Wrangler, and create the Pages project the first time:
+
+```sh
+npx --yes wrangler@3.114.17 login
+npx --yes wrangler@3.114.17 pages project create photo-mosaic-rust --production-branch main
+```
+
+Then build and deploy from the repository root:
+
+```sh
+npm run deploy --prefix web
+```
+
+The `deploy` script rebuilds the WebAssembly module and Vite production bundle, then uploads
+`web/dist/` with Wrangler. For CI or non-interactive deploys, set `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID` in the environment instead of logging in interactively.
 
 ## Architecture
 

@@ -2,7 +2,10 @@
 name = "photo-mosaic"
 version = "0.1.0"
 authors = ["Ganesh.u <ganesh.u@bookmyshow.com>"]
-edition = "2018"
+edition = "2021"
+description = "Create photo mosaics and color palettes from RGBA image data"
+repository = "https://github.com/raaavanan/Photo-mosaic-rust"
+license = "MIT OR Apache-2.0"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -11,30 +14,16 @@ crate-type = ["cdylib", "rlib"]
 default = ["console_error_panic_hook"]
 
 [dependencies]
-wasm-bindgen = { version = "^0.2", features = ["serde-serialize"] }
-color-thief = "0.1"
-serde = "^1.0.59"
-serde_derive = "^1.0.59"
-serde_json = "1.0.32"
-image = "0.22.0"
-base64 = "0.10.1"
-
-# The `console_error_panic_hook` crate provides better debugging of panics by
-# logging them with `console.error`. This is great for development, but requires
-# all the `std::fmt` and `std::panicking` infrastructure, so isn't great for
-# code size when deploying.
-console_error_panic_hook = { version = "0.1.1", optional = true }
-
-# `wee_alloc` is a tiny allocator for wasm that is only ~1K in code size
-# compared to the default allocator's ~10K. It is slower than the default
-# allocator, however.
-#
-# Unfortunately, `wee_alloc` requires nightly Rust when targeting wasm for now.
-wee_alloc = { version = "0.4.2", optional = true }
+wasm-bindgen = "0.2"
+color-thief = "0.2.2"
+serde = { version = "1", features = ["derive"] }
+serde-wasm-bindgen = "0.6"
+console_error_panic_hook = { version = "0.1", optional = true }
 
 [dev-dependencies]
-wasm-bindgen-test = "0.2"
+wasm-bindgen-test = "0.3"
 
 [profile.release]
-# Tell `rustc` to optimize for small code size.
+# Optimize for a small WebAssembly download.
 opt-level = "s"
+lto = true
